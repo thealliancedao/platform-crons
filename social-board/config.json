@@ -1,0 +1,195 @@
+{
+ "db": "board.sqlite",
+ "model": "claude-haiku-5-5",
+ "batch_size": 15,
+ "max_tokens": 8000,
+ "workers": 4,
+ "min_text_chars": 40,
+ "max_text_chars": 1200,
+ "chats": {
+  "terra": {
+   "title": "Terra Network - $LUNA",
+   "tme": "https://t.me/c/1767997115/"
+  },
+  "adao": {
+   "title": "AllianceDAO",
+   "tme": "https://t.me/The_AllianceDAO/"
+  },
+  "eris": {
+   "title": "Eris Protocol Chat",
+   "tme": "https://t.me/eris_protocol/"
+  },
+  "lion": {
+   "title": "Lion DAO",
+   "tme": "https://t.me/TheLionDAO/"
+  },
+  "astro": {
+   "title": "Astroport",
+   "tme": "https://t.me/astroport_fi/"
+  },
+  "solid": {
+   "title": "SolidCapa",
+   "tme": "https://t.me/solidcapa/"
+  },
+  "bbl": {
+   "title": "Backbone Labs - Official",
+   "tme": "https://t.me/backbonelabs/"
+  },
+  "votion": {
+   "title": "Votion 🌊",
+   "tme": "https://t.me/votion_money/"
+  }
+ },
+ "bots": [
+  "Ally Bot",
+  "Lunetta",
+  "DAO DAO",
+  "Cosmobot",
+  "Rose Bot",
+  "Combot"
+ ],
+ "entities": {
+  "teams": [
+   "Eris Protocol",
+   "Phoenix Foundation (PF/PD)",
+   "Alliance DAO",
+   "Lion DAO",
+   "Solid / Capapult",
+   "Votion",
+   "Creda",
+   "Estima",
+   "Astroport",
+   "Galactic Punks",
+   "BackBone Labs",
+   "SkeletonSwap",
+   "Atrium",
+   "Boost DAO",
+   "Terra Classic",
+   "TFL",
+   "Binance",
+   "Kraken",
+   "Noble",
+   "Neutron"
+  ],
+  "people": [
+   "0xPhilipp",
+   "MB",
+   "Rose",
+   "Vini",
+   "David",
+   "Rebel Defi",
+   "DeFi_Patriot",
+   "Max Power",
+   "PFC",
+   "Rarma",
+   "Vegas",
+   "marcus9490",
+   "Usaf",
+   "Daniel",
+   "Niels Banana",
+   "Llewyn",
+   "Ryan",
+   "Evan",
+   "Crypto Bull",
+   "Floris",
+   "Rio",
+   "Matt",
+   "Interstellar",
+   "Smart Stake",
+   "Polkachu",
+   "Stakely",
+   "Orbital Command"
+  ]
+ },
+ "kinds": [
+  "idea",
+  "question",
+  "answer",
+  "feedback",
+  "support",
+  "criticism",
+  "commitment",
+  "announcement",
+  "chatter",
+  "other"
+ ],
+ "tones": [
+  "constructive",
+  "neutral",
+  "hostile"
+ ],
+ "public_kinds": [
+  "idea",
+  "question",
+  "support",
+  "announcement"
+ ],
+ "public_strip_fields": [
+  "tone",
+  "stance",
+  "notable"
+ ],
+ "never_ingest": [
+  "Direct messages, private groups and council/validator-only groups are never ingested. Only the chats listed above, by exact export title."
+ ],
+ "ask_model": "claude-sonnet-5-5",
+ "me": "DeFi_Patriot",
+ "publish": {
+  "site_title": "Terra social board",
+  "site_url": "https://theadao.com/social/",
+  "repo": "https://github.com/thealliancedao/tla-core",
+  "repo_path": "social-board",
+  "repo_checkout": "../tla-core",
+  "maintainer_handle": "DeFi_Patriot",
+  "contact": "AllianceDAO Telegram group or the forum",
+  "out_dir": "public",
+  "public_files": [
+   "README-public.md",
+   "RUN-BOARD-MAC.command",
+   "RUN-BOARD-WINDOWS.bat",
+   "RUN-CLASSIFY-MAC.command",
+   "RUN-CLASSIFY-WINDOWS.bat",
+   "RUN-INGEST-MAC.command",
+   "RUN-INGEST-WINDOWS.bat",
+   "RUN-PUBLISH-MAC.command",
+   "RUN-PUBLISH-WINDOWS.bat",
+   "RUN-UPDATE-MAC.command",
+   "RUN-UPDATE-WINDOWS.bat",
+   "ask.py",
+   "build_board.py",
+   "classify.py",
+   "config.json",
+   "context.md",
+   "encrypt_board.py",
+   "exclusions.json",
+   "fetch_telethon.py",
+   "ingest.py",
+   "logo.b64",
+   "make_public_repo.py",
+   "overrides.json",
+   "publish.py",
+   "qa.py",
+   "roles.json",
+   "tgparse.py",
+   "update.py",
+   "verify.py",
+   "storeio.py",
+   "run.py",
+   "export_store.py",
+   "requirements.txt",
+   "README.md"
+  ],
+  "private_strings_file": "private-strings.txt",
+  "collector": {
+   "name": "aDAO Social Board",
+   "username": "",
+   "schedule": "03:30 UTC",
+   "rescan_days": 30,
+   "history_imported_until": "2026-11-26"
+  },
+  "store_repo": "https://github.com/thealliancedao/website-adao-core",
+  "store_path": "social-board/store",
+  "code_repo": "https://github.com/thealliancedao/platform-crons/tree/main/social-board"
+ },
+ "reply_model": "claude-sonnet-5-5"
+}
