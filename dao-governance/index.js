@@ -28,6 +28,13 @@
 //   (default) → capture + publish.
 // Kill-switch: DAO_GOVERNANCE=0. Scope: DAO_ONLY=<folder,folder>.
 //
+// 1.4.0 (2026-12-04, owner: "we should try and have link to forum.phoenix.money in Terra props too so
+// people can check for these") — FORUM INDEX. After the DAOs, forum-index.js reads forum.phoenix.money
+// (Discourse, public JSON) and writes forum/phoenix-forum.json: every topic with the proposal numbers its
+// posts mention (Terra "proposal 4862" / "#4862" / governance links; PD "A313"), and byProposal → topic ids.
+// Only topics whose last post moved are re-read. Fail-soft: the previous index is kept with `errors`.
+// FORUM_INDEX=0 skips the step. Gate: mock-run-forum.js.
+//
 // 1.3.0 (2026-11-27, owner: "for props can we show who voted and how they voted please —
 // validators") — x/gov proposals carry `validatorVotes`: every bonded validator, largest
 // stake first, with the vote its own account cast (validator-votes.js — the same file the
@@ -57,6 +64,7 @@
 const https = require('https');
 const crypto = require('crypto');
 const VV = require('./validator-votes.js');   // 1.3.0
+const FORUM = require('./forum-index.js');    // 1.4.0
 
 const LCD = process.env.TERRA_LCD || 'https://terra-lcd.publicnode.com';
 const LCD_FALLBACK = process.env.TERRA_LCD_FALLBACK || 'https://phoenix-lcd.terra.dev';
@@ -86,7 +94,7 @@ function req(url, { method = 'GET', headers = {}, body = null, timeoutMs = 20000
     const r = https.request({
       method, hostname: u.hostname, port: 443, path: u.pathname + (u.search || ''),
       headers: {
-        'User-Agent': 'org-dao-governance/1.3.0',
+        'User-Agent': 'org-dao-governance/1.4.0',
         ...(body ? { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(body) } : {}),
         ...headers,
       }, timeout: timeoutMs,
@@ -712,6 +720,20 @@ async function main() {
       console.error(`  ❌ ${dao}: ${e.message}`);
       results.push({ dao, status: 'error', error: e.message });
     }
+  }
+
+  // 1.4.0: the forum index — which forum threads discuss which proposal (forum/phoenix-forum.json)
+  if (!PROBE && !VERIFY && process.env.FORUM_INDEX !== '0') {
+    try {
+      const prevRaw = await readRepoFile(DAO_REPO, 'forum/phoenix-forum.json');
+      const prev = prevRaw ? (() => { try { return JSON.parse(prevRaw); } catch { return null; } })() : null;
+      const fetchJson = async (url) => { try { const r = await req(url, { headers: { Accept: 'application/json' } }); return r.status === 200 ? JSON.parse(r.body) : null; } catch (e) { return null; } };
+      const doc = await FORUM.buildIndex({ fetchJson, prev });
+      const nProps = Object.keys(doc.byProposal || {}).length;
+      console.log(`  forum: ${doc.listed || 0} topics listed, ${doc.topicsRead || 0} read, ${doc.kept || 0} kept, ${nProps} proposals matched${doc.errors && doc.errors.length ? `, errors: ${doc.errors.join('; ').slice(0, 200)}` : ''}`);
+      await publish(DAO_REPO, 'forum/phoenix-forum.json', JSON.stringify(doc, null, 1), `💬 forum index — ${Object.keys(doc.topics || {}).length} topics, ${nProps} proposals matched`);
+      results.push({ dao: 'forum', status: doc.errors && doc.errors.length ? 'partial' : 'ok', count: nProps });
+    } catch (e) { console.error(`  ❌ forum index: ${e.message}`); results.push({ dao: 'forum', status: 'error', error: e.message }); }
   }
 
   if (!PROBE && !VERIFY) {
