@@ -21,7 +21,7 @@
 
 const CORE = 'https://raw.githubusercontent.com/thealliancedao/tla-core/main';
 const PAGE = 'https://theadao.com/tla-whales.html';
-const VERSION = 'tla-whales-tool-1.2.0';
+const VERSION = 'tla-whales-tool-1.3.0';   // 1.3.0 (2026-12-13): action then_now — the page's Leaving & staying view (tla-whales/then-now.json)
 const FAST = 7;   // the page's line: seven or more moves a week
 const ACT_NOTE = 'last_12_rounds = this account\'s claims (worth on the day), deposits and withdrawals across the whole Alliance in the last 12 weekly rounds. moves_per_week = deposits + withdrawals + claims a week over the last 8 rounds; seven or more is usually automated — give the count, never say who or what runs the account. Nothing here says what was done with LUNA after a claim (kept, swapped, sent away): that is not in the data.';
 const recent = (x) => (x && x.r12 ? { rewards_claimed_usd: x.r12.clm_usd, claims: x.r12.clm, deposits: x.r12.dep, withdrawals: x.r12.wdr } : undefined);
@@ -45,6 +45,35 @@ async function load(opts) {
   let d = null; try { d = await fj(`${CORE}/tla-whales/current.json`); } catch (e) { d = null; }
   if (d && Array.isArray(d.pools)) cache = { at: Date.now(), doc: d };
   return d && Array.isArray(d.pools) ? d : null;
+}
+// 1.3.0 — the Leaving & staying view's file. Counts and sums only; it holds no account.
+let cacheTN = { at: 0, doc: null };
+async function loadTN(opts) {
+  if (opts && 'tn' in opts) return opts.tn;
+  if (cacheTN.doc && Date.now() - cacheTN.at < TTL && !(opts && opts.fetchJson)) return cacheTN.doc;
+  const fj = (opts && opts.fetchJson) || (async (u) => { const r = await fetch(u, { headers: { 'User-Agent': 'tla-help-agent' } }); if (!r.ok) return null; return r.json(); });
+  let d = null; try { d = await fj(`${CORE}/tla-whales/then-now.json`); } catch (e) { d = null; }
+  const good = d && d.now && Array.isArray(d.pools) && d.holders; if (good) cacheTN = { at: Date.now(), doc: d };
+  return good ? d : null;
+}
+const TN_NOTE = 'These are counts and sums, the same for every pool and account. They do not say why anyone moved, and the file names no account. A reward rate rises when dollars leave because the LUNA paid each week is shared by the dollars still staked; the rate here is before the take rate and without trading fees. "Left" = under 5% of an account\'s value on the first read remains; "cut" = under 75%; value moves with prices too.';
+function thenNow(t, input) {
+  const win = (w) => ({ compared_with: w.d, staked_usd_then: w.staked_usd, reward_rate_pct_then: w.apr_pct, rewards_a_week_usd_then: w.weekly_rewards_usd, luna_usd_then: w.luna_usd, pools_then: w.pools, change_usd: w.change_usd,
+    of_which: { liquidity_taken_out_or_added_usd: w.because.liquidity_usd, prices_usd: w.because.price_usd, pools_off_the_reward_list_usd: w.because.pools_dropped_usd, pools_that_joined_usd: w.because.pools_joined_usd } });
+  const H = t.holders, lim = Math.min(25, Math.max(1, parseInt(input.limit || 12, 10) || 12)); const want = String(input.pool || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  const row = (p) => ({ pool: p.name, bucket: p.bucket, dex: p.dex, staked_usd_now: p.now.usd, reward_rate_pct_now: p.now.apr_pct, rewards_a_week_usd: p.now.weekly_rewards_usd,
+    days_30: p.d30 ? { staked_usd: p.d30.usd, reward_rate_pct: p.d30.apr_pct, lp_staked_change_pct: p.lp_change_pct.d30 } : 'not on the reward list then', days_90: p.d90 ? { staked_usd: p.d90.usd, reward_rate_pct: p.d90.apr_pct, lp_staked_change_pct: p.lp_change_pct.d90 } : 'not on the reward list then',
+    accounts: p.holders ? { now: p.holders.now.n, then: p.holders.then ? p.holders.then.n : undefined, largest_share_pct_now: p.holders.now.top1_pct, largest_share_pct_then: p.holders.then ? p.holders.then.top1_pct : undefined, since: H.since } : undefined,
+    largest_accounts_rewards_a_week_usd: p.largest_holder_weekly_usd == null ? undefined : p.largest_holder_weekly_usd, link: `${PAGE}?pool=${encodeURIComponent(p.name || '')}` });
+  const pools = want ? t.pools.filter((p) => String(p.name || '').toLowerCase().replace(/[^a-z0-9]/g, '').includes(want) || String(p.name || '').toLowerCase().split('-').reverse().join('').replace(/[^a-z0-9]/g, '') === want) : t.pools;
+  return { source: 'tla-whales/then-now.json — the daily reward-rate record beside the daily whales read', figures_of: t.as_of, holders_read_at: H.read_at, tool: VERSION, note: TN_NOTE,
+    now: { staked_usd: t.now.staked_usd, reward_rate_pct: t.now.apr_pct, rewards_a_week_usd: t.now.weekly_rewards_usd, luna_usd: t.now.luna_usd, pools: t.now.pools },
+    days_30: win(t.d30), days_90: win(t.d90),
+    accounts: { counted_from_usd: 50, since: H.since, then: H.then.accounts_n, now: H.now.accounts_n, moved_since: H.moved_since, moved: H.moved ? { left: H.moved.left, cut: H.moved.cut, about_the_same: H.moved.same, added: H.moved.added, new: H.moved.new } : undefined,
+      share_of_staked_held_by_largest_1_5_10_pct: { then: H.then.top_pct, now: H.now.top_pct }, share_of_weekly_rewards_to_largest_1_5_10_pct: H.rewards_now.top_pct },
+    staked_by_verified_label: H.groups.map((g) => ({ label: g.label, then_usd: g.then_usd, now_usd: g.now_usd })), labels_note: 'only labels the public address catalog has verified; most accounts have none, and an organisation or person may hold unlabelled accounts — "no label" is neither community nor team',
+    pools: (want ? pools : pools.slice(0, lim)).map(row), pools_matched: want ? pools.length : undefined, more: !want && t.pools.length > lim ? `${t.pools.length - lim} more pool(s) — on the page` : undefined,
+    repaired_pool_days: t.repaired_pool_days || undefined, weekly_series: input.series ? t.series : undefined, link: PAGE + '?view=flow' };
 }
 const livePools = (d) => d.pools.filter((p) => p.holders && p.holders.length);
 const valueOf = (h, P) => (P.staked_usd == null ? null : h.pct / 100 * P.staked_usd);
@@ -71,7 +100,9 @@ function poolBrief(P, d, n, held) { const AC = d.accounts || {}; const f = held 
     more: rows.length > n ? `${rows.length - n} more account(s) — on the page` : undefined, link: `${PAGE}?pool=${encodeURIComponent(P.name || '')}` }; }
 
 async function run(input, opts) {
-  input = input || {}; const action = String(input.action || 'overview'); const d = await load(opts);
+  input = input || {}; const action = String(input.action || 'overview');
+  if (action === 'then_now') { const t = await loadTN(opts); if (!t) return { error: 'the then-and-now figures could not be read just now (tla-whales/then-now.json) — try again shortly', page: PAGE + '?view=flow' }; return thenNow(t, input); }
+  const d = await load(opts);
   if (!d) return { error: 'the whale list could not be read just now (tla-whales/current.json) — try again shortly', page: PAGE };
   const L = livePools(d); const lim = Math.min(25, Math.max(1, parseInt(input.limit || 10, 10) || 10)); const hq = String(input.held || '').toLowerCase(); const held = /^direct/.test(hq) ? 'direct' : /^amp/.test(hq) ? 'amplified' : null; const VT = d.voting && Array.isArray(d.voting.list) ? d.voting : null;
   if (action === 'pool') { const hits = findPools(d, input.pool); if (!hits.length) return Object.assign(base(d), { error: `no pool named "${String(input.pool || '').slice(0, 40)}" holds staked liquidity`, pools: L.slice(0, 40).map((p) => p.name), page: PAGE });
@@ -105,4 +136,4 @@ async function run(input, opts) {
     largest_accounts: (held ? list.filter((e) => (held === 'direct' ? e.dusd : e.ausd) > 0).sort((x, y) => (held === 'direct' ? y.dusd - x.dusd : y.ausd - x.ausd)) : list).slice(0, lim).map((e, i) => Object.assign({ rank: i + 1 }, who(e.h), { share_of_all_staked_pct: share(held === 'direct' ? e.dusd : held === 'amplified' ? e.ausd : e.usd), value_usd: r0(held === 'direct' ? e.dusd : held === 'amplified' ? e.ausd : e.usd), staked_directly_usd: held || e.dusd < 0.5 ? undefined : r0(e.dusd), amplified_usd: held || e.ausd < 0.5 ? undefined : r0(e.ausd), voting_power: AC[e.h.a] && AC[e.h.a].vp ? AC[e.h.a].vp : undefined, bribes_placed_usd: AC[e.h.a] && AC[e.h.a].brb_n ? (AC[e.h.a].brb_usd || 'no price on the record') : undefined, pools: e.rows.length, largest_positions: e.rows.slice().sort((p, q) => q.v - p.v).slice(0, lim > 15 ? 2 : 3).map((r) => `${r.P.name} ${r2(r.h.pct)}%`), rewards_claimed_usd: AC[e.h.a] ? r0(AC[e.h.a].clm_usd) : 'none on record' })),
     largest_pools: L.slice(0, lim > 15 ? 6 : 12).map((p) => ({ pool: p.name, dex: p.dex, staked_usd: r0(p.staked_usd), accounts: p.holders_n, largest_pct: r2(p.holders[0].pct) })), link: PAGE + '?view=all' });
 }
-module.exports = { VERSION, run, _clearCache: () => { cache = { at: 0, doc: null }; }, _internals: { findPools, epochDay, valueOf, PAGE, NOTE, VB_NOTE, HELD_NOTE, ACT_NOTE, FAST } };
+module.exports = { VERSION, run, _clearCache: () => { cache = { at: 0, doc: null }; cacheTN = { at: 0, doc: null }; }, _internals: { findPools, epochDay, valueOf, PAGE, NOTE, VB_NOTE, HELD_NOTE, ACT_NOTE, FAST } };
