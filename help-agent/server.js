@@ -81,6 +81,7 @@ const http = require('http');
 const NFT = require('./lib/nft-tools.js');
 const VMT = require('./lib/vote-market-tool.js');
 const TRT = require('./lib/take-rate-tool.js');   // v1.30.0: the TLA take rate (what it collected, where it is; facts only)
+const TST = require('./lib/tla-status-tool.js');   // v1.34.0: where TLA stands today (locks, address-book owner, open proposals, Terra governance)
 const TWT = require('./lib/tla-whales-tool.js');   // v1.25.0: TLA Whales (who holds each pool's staked liquidity; facts only)
 const CWT = require('./lib/contract-watch-tool.js');   // v1.24.0: Contract Watch (the record the page renders; facts only)
 const PT = require('./lib/portfolio-tool.js');   // v1.17.0: the Member Portfolio tool (reads the page's own products; coded findings)   // v1.16.0: the Vote Market tool (the site's engine, fetched)   // v1.14.0: the NFT tools' logic (pure; gated on real shards)
@@ -108,7 +109,7 @@ const PT = require('./lib/portfolio-tool.js');   // v1.17.0: the Member Portfoli
 // v1.24.1 (2026-11-27): (1) the site's addresses are always allowed (theadao.com was refused at the browser's pre-check since the
 //   October move); (2) rule 22 — a pool's top depositors cannot be ranked yet (the participants record covers lock holders only) and
 //   must not be faked from it; one line on Tools → Optimizer Watch.
-const VERSION = '1.33.0';
+const VERSION = '1.34.0';
 const API_KEY = process.env.ANTHROPIC_API_KEY || '';
 // v1.3.1 (2026-08-20): the site answers on BOTH the apex and www — the
 // browser treats them as different origins, and allowing only the apex
@@ -550,6 +551,16 @@ Hard rules, in priority order:
    - Tools → Optimizer Watch (https://theadao.com/optimizer-watch.html) is aDAO's own page, not Votion's: the round's bribes as they
      change, the two deadlines, and — per bucket — where Votion's votes sit now, where its published plan sends them, and any bribed pool
      that is not among its voting options. Say what the page shows; the data gives no reason why a pool is not offered, so give none.
+24. WHERE TLA STANDS (v1.34.0) — tool tla_status: the SAME read the "Where TLA stands" card on Contract Watch shows
+   (https://theadao.com/contract-watch.html). "Is TLA shutting down / decommissioned? Can I withdraw my lock? Are rewards ending?
+   What is proposal 4866? Who controls TLA now?" → call it FIRST, every time: this changes by the hour.
+   - Say when it was read and how many hours old it is, and that the chain may have moved since. If it is more than a day old, say
+     so plainly and point to the page.
+   - Give the state, then the open proposals: what each would do (as its messages read and its own text says — NOT tested), the
+     yes so far against what it needs, who has not voted (a tag and a weight — never whose it is), and when it expires. Give
+     Terra's proposals with tally, turnout and the quorum.
+   - NEVER say what will happen, who will win, or what anyone intends. NEVER tell a visitor to withdraw, unlock, stay or sell:
+     say what each open proposal would let them do and that the decision is theirs. No verdict on either side.
 23. THE TAKE RATE (v1.30.0) — tool take_rate: the SAME file the Take Rate tab renders (https://theadao.com/tla-take-rate.html, the
    ninth TLA tab). "How much has the take rate collected / earned from LPs / what is it per month / where does it go / who holds it /
    what does the treasury hold / is it staked?" → overview first; months, pools (pool = one), tokens, holdings for detail.
@@ -764,6 +775,9 @@ const CHAIN_TOOLS = [
   { name: 'tla_whales',   // v1.25.0 · v1.26.0: held, votes, bribes, voters
     description: 'TLA Whales — who holds each pool\'s staked liquidity in the Liquidity Alliance, read from the chain (direct stakers and holders of the pool\'s amp token). The SAME file tla-whales.html renders. Actions: pool (one pool by name: its largest accounts with share, value, how held, since when and what they did in the last 8 rounds; top-5 / top-10 share; how much of the pool the list explains); overview (all pools: accounts, the share of the largest 1 / 5 / 10 / 25, the split verified label · registered name · no name · not attributed, rewards claimed, the largest accounts); account (one terra1… address: every pool it holds, how, its voting power, where it points its votes, the bribes it placed, and what the public record holds for it); then_now (v1.28.0 — liquidity leaving and the reward rate: what is staked now against 30 and 90 days ago with the change split into liquidity taken out / prices / pools off the reward list, the reward rate then and now, rewards a week, how many accounts left / cut / stayed / added / are new, the share of the stake and of the weekly rewards held by the largest 1 · 5 · 10, staked value by verified label, and every pool with its LP staked change, rate, accounts and largest share; pool = one pool); voters (every voter by voting power: where it points its votes, the liquidity it holds, the share of its votes on pools it holds). A pool answer also carries how the pool is held (staked directly = rewards paid out as LUNA to claim; amplified = compounded back), the votes on it and the bribes placed on it with the part that comes from accounts holding it, and per account its voting power, the votes it gives that pool and the bribes it placed there. held = direct | amplified cuts a pool or overview list to one kind. Use for ANY "top depositors / biggest holders / whales / who holds the liquidity / team or community / who takes the rewards / who compounds / who votes for or bribes this pool / who holds the voting power" question. Facts only — it never says who owns an unlabelled account.',
     input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['pool', 'overview', 'account', 'voters', 'then_now'] }, pool: { type: 'string', description: 'pool / then_now: the pool\'s name as the visitor said it ("LUNA-SOLID", "Astro-Luna", "ampCAPA")' }, series: { type: 'boolean', description: 'then_now: true to also get the weekly series (staked, the same LP at today\'s prices, the reward rate) back to Aug 2026' }, held: { type: 'string', enum: ['direct', 'amplified'], description: 'pool / overview: list only accounts staking directly (rewards paid out to claim) or only those holding amplified (auto-compounding), ranked by that part' }, address: { type: 'string', description: 'account: a full terra1… address' }, limit: { type: 'integer', description: 'how many accounts to list (default 10, max 25; 20 for one pool)' } }, required: ['action'] } },
+  { name: 'tla_status',   // v1.34.0
+    description: 'Where the Liquidity Alliance (TLA) stands TODAY, read from the chain: whether the vote locks are decommissioned, who owns the TLA address book, the open proposals of the DAO that owns it (what they would run, votes so far, who has not voted, when they expire), Terra governance proposals about TLA with tally and turnout, and (detail) every role holder and each contract\'s code and upgrade admin. Use for: is TLA shutting down / being decommissioned, can I withdraw my lock, are rewards ending, what is proposal 4866 / 4863, who controls TLA now, what did Eris announce.',
+    input_schema: { type: 'object', properties: { detail: { type: 'boolean', description: 'true: add role holders, contracts and each open proposal\'s own description' } } } },
   { name: 'take_rate',   // v1.30.0
     description: 'The TLA take rate — 10% a year of every LP staked in the Liquidity Alliance, sent as LP tokens to the take recipient. The SAME file tla-take-rate.html renders, built from the staking contracts\' own counters. Actions: overview (how much has been sent since Sept 2024 valued on the day, the part with a price and the implied part, by bucket, the average month lately and the highest month, today\'s pace and what has accrued, what everything sent is worth today, who the recipient is and what it holds); months (month by month and by year; year= for one year); pools (pool by pool: sent, when, the same LP today, held now, kept / added to / part moved / moved out; pool= for one); tokens (the tokens inside everything sent, and what is not valued); holdings (what the recipient holds now: LP by pool with the tokens inside, coins, whether anything is staked back).',
     input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['overview', 'months', 'pools', 'tokens', 'holdings', 'moved', 'roles'] }, splits: { type: 'boolean', description: 'roles: also list the votes that were not unanimous' }, proposal: { type: 'integer', description: 'moved: one proposal number' }, pool: { type: 'string', description: 'pools: a pool name as the visitor said it ("LUNA-USDC.inj", "usdc luna")' }, year: { type: 'integer', description: 'months: one year (2024, 2025, 2026)' }, limit: { type: 'integer', description: 'how many rows (default 10, max 30)' } }, required: ['action'] } },
@@ -1149,6 +1163,7 @@ async function runTool(name, input) {
   if (name === 'contract_watch') return CWT.run(input);   // v1.24.0
   if (name === 'tla_whales') return TWT.run(input);   // v1.25.0
   if (name === 'take_rate') return TRT.run(input);   // v1.30.0
+  if (name === 'tla_status') return TST.run(input);   // v1.34.0
   if (name === 'get_transaction') {
     const h = String(input.hash || '').replace(/[^A-Fa-f0-9]/g, '');
     if (h.length !== 64) return { error: 'invalid hash' };
