@@ -108,7 +108,7 @@ const PT = require('./lib/portfolio-tool.js');   // v1.17.0: the Member Portfoli
 // v1.24.1 (2026-11-27): (1) the site's addresses are always allowed (theadao.com was refused at the browser's pre-check since the
 //   October move); (2) rule 22 — a pool's top depositors cannot be ranked yet (the participants record covers lock holders only) and
 //   must not be faked from it; one line on Tools → Optimizer Watch.
-const VERSION = '1.31.0';
+const VERSION = '1.32.0';
 const API_KEY = process.env.ANTHROPIC_API_KEY || '';
 // v1.3.1 (2026-08-20): the site answers on BOTH the apex and www — the
 // browser treats them as different origins, and allowing only the apex
@@ -565,6 +565,10 @@ Hard rules, in priority order:
      vouch for it), what left, how (withdrawn through its pool · sent to an account), what arrived. An account is a tag — never
      guess whose it is, never call it a person's wallet, never say what it did next: the record does not show it. Dollars in
      moved are TODAY'S prices. Do not add up LUNA after a withdrawal — it is not followed.
+   - (v1.32.0) moved also returns the_account_it_was_sent_to: what the "Operations Wallet" (the proposals' own name for it)
+     received, sent back to the take recipient, bridged out of Terra, and has not moved yet. ALWAYS say these are the MOST that
+     can have come from the take, and that what happens on another chain is not in the record — "bridged out" is NOT "sold" or
+     "kept". xASTRO went to the chain's IBC bridge (it left Terra); it was not paid to an account.
    - The rate itself: 10% a year on every listed LP, taken in LP tokens, sent out about every four hours. A pool's own rate is also
      in the TLA snapshot (pool_stats).
 18. TICKETS (v1.19.0, owner 2026-10-13: "people will ask the bot when they find problems … get answers or a ticket they can forward to
