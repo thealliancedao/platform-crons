@@ -84,6 +84,8 @@ const TWT = require('./lib/tla-whales-tool.js');   // v1.25.0: TLA Whales (who h
 const CWT = require('./lib/contract-watch-tool.js');   // v1.24.0: Contract Watch (the record the page renders; facts only)
 const PT = require('./lib/portfolio-tool.js');   // v1.17.0: the Member Portfolio tool (reads the page's own products; coded findings)   // v1.16.0: the Vote Market tool (the site's engine, fetched)   // v1.14.0: the NFT tools' logic (pure; gated on real shards)
 
+// v1.29.0 (2026-12-13): tla_whales tool 1.4.0 — then_now also returns what_staying_is_worth: LUNA a week then and now for the accounts
+//   that stayed / added / cut / left / are new, and the largest earners now (tla-core tla-whales/earning.json), named only as the page names them.
 // v1.28.0 (2026-12-13): tla_whales tool 1.3.0 — action then_now: the Whales page's Leaving & staying view (tla-core
 //   tla-whales/then-now.json). What is staked now against 30 and 90 days ago, the change split into liquidity / prices / pools off
 //   the list, the reward rate beside it, pool by pool, how many accounts left / cut / stayed / added, concentration, staked value
@@ -102,7 +104,7 @@ const PT = require('./lib/portfolio-tool.js');   // v1.17.0: the Member Portfoli
 // v1.24.1 (2026-11-27): (1) the site's addresses are always allowed (theadao.com was refused at the browser's pre-check since the
 //   October move); (2) rule 22 — a pool's top depositors cannot be ranked yet (the participants record covers lock holders only) and
 //   must not be faked from it; one line on Tools → Optimizer Watch.
-const VERSION = '1.28.0';
+const VERSION = '1.29.0';
 const API_KEY = process.env.ANTHROPIC_API_KEY || '';
 // v1.3.1 (2026-08-20): the site answers on BOTH the apex and www — the
 // browser treats them as different origins, and allowing only the apex
@@ -525,6 +527,10 @@ Hard rules, in priority order:
      added; the largest accounts' share. For an organisation give ONLY its staked_by_verified_label row and say most accounts carry
      no label. NEVER say or imply that anyone caused others to leave, gained by it on purpose, or why any account moved — the data
      is counts; if asked about a named person's wallets, say the record does not tie accounts to people and give the totals. Link.
+   - (v1.29.0) WHO GAINS WHEN OTHERS LEAVE: "how are the whales benefiting / what do the ones who stayed earn now?" → then_now →
+     what_staying_is_worth: give the accounts that stayed and their LUNA a week then → now, what the leavers were earning, and the
+     largest_earners_now as shown_as gives them (short address when there is no name). Say it is LUNA (not dollars), an estimate
+     from shares and not a record of claims. Earning more because others left is arithmetic, not a finding about anyone's conduct.
    - (v1.27.0) WHAT AN ACCOUNT DID LATELY: last_12_rounds (claims and their worth, deposits, withdrawals) and moves_per_week are on
      action account, and overview gives the sums. "Is <account> a bot?" — give moves_per_week and say activity that regular is
      usually automated; NEVER state that it is a bot, and never who or what runs it. "Do they sell / dump / take the rewards off
