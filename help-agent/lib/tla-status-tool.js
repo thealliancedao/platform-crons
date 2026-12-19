@@ -1,12 +1,13 @@
 'use strict';
-// help-agent / lib / tla-status-tool.js 1.1.0 (2026-12-19) — where the Liquidity Alliance stands today, from the SAME file the
+// help-agent / lib / tla-status-tool.js 1.1.1 (2026-12-19) — where the Liquidity Alliance stands today, from the SAME file the
 // "Where TLA stands" card of contract-watch.html renders (tla-core contract-watch/tla-status.json): whether the vote locks are
 // decommissioned, who owns the address book, the open proposals of the DAO that owns it, Terra's proposals about TLA, who holds
 // each role and can upgrade each contract. The chain's answers and the proposals' own words — no verdict, no advice.
 // 1.1.0 (owner, 18 Dec: "help users with where we are at today"): `wind_down` — the day the vote locks were opened and the day
 // incentives were switched off (the times those proposals were executed), what the take rate still costs a day and when the
+// 1.1.1: the DAO point no longer says an amount above the balance fails (an assumption; not tested).
 // contracts last took — and `for_a_holder`, the same plain points the guide page tla-wind-down.html makes, with what is not tested.
-const CORE = 'https://raw.githubusercontent.com/thealliancedao/tla-core/main', PAGE = 'https://theadao.com/contract-watch.html', GUIDE = 'https://theadao.com/tla-wind-down.html', VERSION = 'tla-status-tool-1.1.0', TTL = 5 * 60 * 1000;
+const CORE = 'https://raw.githubusercontent.com/thealliancedao/tla-core/main', PAGE = 'https://theadao.com/contract-watch.html', GUIDE = 'https://theadao.com/tla-wind-down.html', VERSION = 'tla-status-tool-1.1.1', TTL = 5 * 60 * 1000;
 let cache = { at: 0, doc: null };
 async function load(opts) {
   if (opts && 'doc' in opts) return opts.doc;
@@ -47,6 +48,6 @@ function wind(d) { const w = d.wind_down; if (!w) return null; const open = d.vo
       'LP staked directly: the staked balance gets a little smaller every day (the take rate). ampLP: the count of ampLP in the wallet does not change; what each one is worth in LP gets smaller at the same pace.',
       'With incentives off, no new rewards are paid against the take. The proposal\'s own text says rewards already earned stay claimable — NOT tested here by claiming.',
       'Withdrawing is done on Eris Protocol\'s interface with the holder\'s own wallet. LP can come out as the pool\'s two tokens: as the messages read, the LP goes to Eris\'s zapper contract, which takes the two tokens out of the pool with no swap. That the tokens end in the sender\'s wallet is NOT confirmed here from a completed transaction. Ending in one token needs a swap, which moves the price more in a pool that is emptying.',
-      'A DAO or multisig: a proposal that names today\'s exact directly-staked balance asks for more than is there by the time it executes (the balance shrinks daily), and one failing message stops the whole proposal. ampLP amounts do not go stale. This route is being tested by a DAO treasury; the result is not in yet.' ],
+      'A DAO or multisig: the directly-staked balance shrinks daily while a proposal waits, so an amount filled in today is a little above the balance when it executes. What the contract does then — withdraw the whole balance, or fail — is NOT tested here; ask Eris. An amount under the balance cannot fail for that reason but leaves a remainder. One failing message stops a whole proposal. ampLP amounts do not move. This route is being tested by a DAO treasury; the result is not in yet.' ],
     not_checked: 'Whether a lock\'s rebase or bribes can still be claimed after the lock is withdrawn; the amplifier\'s exchange rate day by day; whether incentives could be switched back on (that is for whoever owns the address book).' }; }
 module.exports = { run, VERSION, GUIDE, _internals: { load, wind } };
